@@ -33,6 +33,10 @@ table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:ta
 th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
 .scroll{overflow-x:auto}.plot{width:100%}.note{font-size:12px;color:var(--mute);margin:8px 0 0}
 #err{color:#d6336c;font-weight:700}
+details summary{cursor:pointer;font-weight:700;font-size:15px}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:6px 28px;margin-top:10px}
+.help h3{font-size:14px;margin:14px 0 4px;color:var(--acc)}.help dt{font-weight:700;margin-top:8px}.help dd{margin:2px 0 0;color:var(--mute)}
+.now{border-left:3px solid var(--acc);background:var(--sel);padding:8px 12px;border-radius:6px;margin-top:10px}
 #gridwrap{height:330px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 #grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
 #grid th{position:sticky;top:0;z-index:2;background:var(--head);color:#fff;font-weight:500;padding:0;min-width:96px;max-width:140px;text-align:left;border-right:1px solid rgba(255,255,255,.25);border-bottom:0}
@@ -87,9 +91,39 @@ th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}th:fi
   </div>
 </section>
 
+<section class="card wide"><details id="help"><summary>Справка простыми словами: что выбрать и когда</summary>
+<div class="now" id="nowhelp"></div>
+<div class="help">
+<div><h3>Извлечение: как искать факторы</h3><dl>
+<dt>Главных осей (PAF)</dt><dd>Берёт только то, что у переменных общее, и отбрасывает «шум» каждой. Выбирайте, когда ищете скрытые причины: анкеты, опросники, шкалы. Подходит в большинстве случаев.</dd>
+<dt>Главных компонент (PCA)</dt><dd>Просто сжимает все данные в несколько показателей. Выбирайте, когда нужно упростить данные или построить индекс, а не искать скрытые причины. Нагрузки получаются завышенными.</dd></dl>
+<h3>Сколько факторов брать</h3><dl>
+<dt>Параллельный анализ</dt><dd>Сравнивает ваши данные со случайным шумом: фактор нужен, только если он «сильнее шума». Самый надёжный, стоит по умолчанию.</dd>
+<dt>Критерий Кайзера (λ&gt;1)</dt><dd>Берём факторы, объясняющие больше одной переменной. Просто, но при многих переменных часто даёт лишние факторы.</dd>
+<dt>Каменистая осыпь</dt><dd>Ищем «колено» на графике, где спад выравнивается. Быстрая прикидка, зависит от глаза.</dd>
+<dt>≥ 70% дисперсии</dt><dd>Берём факторы, пока не наберётся 70%. Подходит для сжатия данных; в психологии и соцнауках и 50–60% часто нормально.</dd>
+<dt>Вручную</dt><dd>Если теория подсказывает число факторов. Попробуйте на 1 больше и меньше и оставьте вариант, который легче объяснить. Для полного 3D нужно не меньше 3 факторов.</dd></dl></div>
+<div><h3>Вращение: как «повернуть» оси, чтобы факторы стали понятнее</h3><dl>
+<dt>Без вращения</dt><dd>Первый фактор забирает почти всё, остальные размыты. Интерпретировать трудно, годится только для проверки.</dd>
+<dt>Varimax</dt><dd>Факторы остаются независимыми. Каждая переменная тянется к одному фактору, поэтому группы переменных видны чётко. Лучший выбор по умолчанию.</dd>
+<dt>Quartimax</dt><dd>Упрощает переменные, а не факторы. Часто остаётся один «общий» фактор, на который нагружено всё. Берите, если ждёте один главный фактор.</dd>
+<dt>Equamax</dt><dd>Середина между varimax и quartimax: дисперсия делится между факторами поровну. Нужен редко, при большом числе факторов.</dd>
+<dt>Promax</dt><dd>Допускает, что факторы связаны друг с другом (оси наклоняются). В жизни чаще всего так и есть: черты личности, установки, навыки. Смотрите таблицу Φ: если корреляции факторов выше 0,3, берите promax; если около нуля, хватит varimax.</dd></dl></div>
+<div><h3>Как читать результаты</h3><dl>
+<dt>KMO</dt><dd>Годятся ли данные для ФА. Выше 0,6 хорошо, ниже 0,5 данных мало или они не связаны между собой.</dd>
+<dt>Критерий Бартлетта</dt><dd>Есть ли вообще связи между переменными. Нужно p &lt; 0,05.</dd>
+<dt>Определитель R</dt><dd>Почти ноль (меньше 0,00001) означает, что какие-то переменные дублируют друг друга. Уберите одну из пары.</dd>
+<dt>Нагрузка</dt><dd>Насколько переменная связана с фактором (от −1 до 1). От 0,4 по модулю считается значимой. Если переменная нагружена на два фактора сразу, она плохо различает их.</dd>
+<dt>Общность h²</dt><dd>Какую долю переменной объяснили факторы. Ниже 0,3 переменная почти не вписывается, её можно убрать.</dd></dl>
+<h3>Кластеры в 3D</h3><dl>
+<dt>k-means</dt><dd>Делит наблюдения на группы по их положению в пространстве факторов.</dd>
+<dt>Силуэт</dt><dd>Насколько группы отделены друг от друга. Выше 0,5 группы чёткие, ниже 0,25 настоящих групп почти нет. «Авто» берёт k с лучшим силуэтом, «вручную» нужен, если у вас есть своя гипотеза о числе групп.</dd>
+<dt>Если вдруг «линия» или «плоскость»</dt><dd>Это значит, что на осях показано меньше трёх разных факторов. Выберите три разных фактора в осях X, Y, Z.</dd></dl></div>
+</div></details></section>
+
 <section class="card wide"><h2>Показатели пригодности данных</h2><div class="kpi" id="kpi"></div><p class="note" id="kpinote"></p></section>
 <section class="card wide"><h2>3D-пространство факторов: наблюдения, кластеры и переменные</h2><div id="p3d" class="plot" style="height:640px"></div>
-<p class="note">Вращайте мышью. Точки — наблюдения в пространстве факторных значений, цвет — кластер (k-means). Линии — нагрузки переменных, цвет — доминирующий фактор.</p></section>
+<p class="note" id="warn3d" style="color:var(--acc);font-weight:700"></p><p class="note">Вращайте мышью. Точки — наблюдения в пространстве факторных значений, цвет — кластер (k-means). Линии — нагрузки переменных, цвет — доминирующий фактор.</p></section>
 <section class="card"><h2>Каменистая осыпь и параллельный анализ</h2><div id="scree" class="plot" style="height:360px"></div></section>
 <section class="card"><h2>Качество кластеризации (силуэт)</h2><div id="sil" class="plot" style="height:360px"></div></section>
 <section class="card"><h2>Факторные нагрузки по переменным</h2><div id="bars" class="plot" style="height:380px"></div></section>
@@ -270,8 +304,8 @@ const f2=v=>v.toFixed(2).replace("-","−");
 function base(extra={}){return Object.assign({paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:css("--ink"),family:'"Golos Text",sans-serif',size:12},margin:{l:50,r:20,t:20,b:50},legend:{orientation:"h",y:-.2}},extra)}
 function ax(t,x={}){return Object.assign({title:t,gridcolor:css("--grid"),zerolinecolor:css("--line"),linecolor:css("--line")},x)}
 const CFG={responsive:true,displaylogo:false};
-function fillAxes(){const m=S.r.m,opts=[...Array.from({length:m},(_,i)=>`<option value="${i}">F${i+1}</option>`),'<option value="-1">— (ноль)</option>'].join("");
- [["ax1",0],["ax2",1],["ax3",2]].forEach(([id,d])=>{const e=$(id),old=e.value;e.innerHTML=opts;e.value=old&&e.querySelector(`[value="${old}"]`)?old:String(d<m?d:-1)})}
+function fillAxes(){const m=S.r.m,opts=[...Array.from({length:m},(_,i)=>`<option value="${i}">F${i+1}</option>`),'<option value="-1">— (ноль)</option>'].join(""),reset=S.axM!==m;S.axM=m;
+ ["ax1","ax2","ax3"].forEach((id,d)=>{const e=$(id),old=e.value;e.innerHTML=opts;e.value=!reset&&old&&e.querySelector(`[value="${old}"]`)?old:String(d<m?d:-1)})}
 function render(){
  const r=S.r,{m,p,names}=r;fillAxes();
  const lab=i=>`F${i+1} (${(r.ss[i]/p*100).toFixed(0)}%)`;
@@ -282,13 +316,16 @@ function render(){
   [m,"факторов (авто: "+r.ac+")"],[(r.ss.reduce((a,b)=>a+b,0)/p*100).toFixed(1)+"%","объяснено дисперсии"],[r.k,"кластеров (авто: "+r.bestK+")"]].map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("");
  $("kpinote").innerHTML="KMO ≥ 0,6 и значимый критерий Бартлетта (p &lt; 0,05) говорят о пригодности данных для ФА. Определитель около нуля — признак мультиколлинеарности."+(r.diag.msa?" Переменные с MSA &lt; 0,5: "+(names.filter((_,i)=>r.diag.msa[i]<.5).join(", ")||"нет")+".":"");
  // 3D
- const a=[+$("ax1").value,+$("ax2").value,+$("ax3").value],g=(row,i)=>a[i]<0?0:row[a[i]],tr=[],pick=row=>[0,1,2].map(i=>g(row,i));
+ const a=[+$("ax1").value,+$("ax2").value,+$("ax3").value];
+ const dist=new Set(a.filter(x=>x>=0)).size;
+ $("warn3d").textContent=m<3?`Выбрано факторов: ${m}. Для полноценного 3D нужно минимум 3 — при ${m} облако превращается в ${m==1?"линию":"плоскость"}. Увеличьте число факторов.`:dist<3?"Две или три оси показывают один и тот же фактор (или «— (ноль)»): облако сплющено. Выберите разные факторы для осей X, Y, Z.":"";
+ const g=(row,i)=>a[i]<0?0:row[a[i]],tr=[],pick=row=>[0,1,2].map(i=>g(row,i));
  const P=r.F.map(pick),mx=Math.max(1e-9,...P.flat().map(Math.abs)),ml=Math.max(1e-9,...r.L.map(pick).flat().map(Math.abs)),sc=mx/ml*.9;
  for(let c=0;c<r.k;c++){const ix=P.map((_,i)=>i).filter(i=>r.cl.lab[i]==c),col=PAL[c%PAL.length];if(!ix.length)continue;
   if($("cpts").checked)tr.push({type:"scatter3d",mode:"markers",name:`Кластер ${c+1} (${ix.length})`,x:ix.map(i=>P[i][0]),y:ix.map(i=>P[i][1]),z:ix.map(i=>P[i][2]),marker:{size:3.2,color:col,opacity:.85},hovertemplate:"#%{customdata}<extra></extra>",customdata:ix.map(i=>i+1)});
   if($("chull").checked&&ix.length>=5)tr.push({type:"mesh3d",x:ix.map(i=>P[i][0]),y:ix.map(i=>P[i][1]),z:ix.map(i=>P[i][2]),alphahull:0,color:col,opacity:.07,showlegend:false,hoverinfo:"skip"})}
  if($("cvars").checked)names.forEach((nm,i)=>{const t=pick(r.L[i]).map(v=>v*sc),d=r.L[i].map(Math.abs).indexOf(Math.max(...r.L[i].map(Math.abs))),col=PAL[(d+r.k)%PAL.length];
-  tr.push({type:"scatter3d",mode:"lines+markers+text",x:[0,t[0]],y:[0,t[1]],z:[0,t[2]],text:["",nm],textposition:"top center",textfont:{color:css("--ink"),size:11},line:{color:col,width:5},marker:{size:[0,5],color:col},name:nm,showlegend:false,hovertemplate:nm+"<extra></extra>"})});
+  tr.push({type:"scatter3d",mode:"lines+markers+text",x:[0,t[0]],y:[0,t[1]],z:[0,t[2]],text:["",nm.length>26?nm.slice(0,25)+"…":nm],textposition:"top center",textfont:{color:css("--ink"),size:11},line:{color:col,width:5},marker:{size:[0,5],color:col},name:nm,showlegend:false,hovertemplate:nm+"<extra></extra>"})});
  const sa=t=>({title:t,gridcolor:css("--grid"),zerolinecolor:css("--acc"),backgroundcolor:"rgba(0,0,0,0)",showbackground:false});
  Plotly.react("p3d",tr,base({margin:{l:0,r:0,t:0,b:0},legend:{orientation:"h",y:0},scene:{xaxis:sa(a[0]<0?"—":lab(a[0])),yaxis:sa(a[1]<0?"—":lab(a[1])),zaxis:sa(a[2]<0?"—":lab(a[2])),aspectmode:"cube"}}),CFG);
  // scree
@@ -334,7 +371,13 @@ $("kc").oninput=()=>{$("kmode").value="manual";S.data&&run()};
 function theme(t){document.documentElement.dataset.theme=t;$("theme").textContent=t=="dark"?"Светлая тема":"Тёмная тема";try{localStorage.setItem("fl-theme",t)}catch(e){}if(S.r)render()}
 $("theme").onclick=()=>theme(document.documentElement.dataset.theme=="dark"?"light":"dark");
 let t0="light";try{t0=localStorage.getItem("fl-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){}
-theme(t0);setGrid(demo(),true);load();
+const HELP={
+ext:{paf:"<b>Главных осей (PAF)</b>: ищет скрытые причины, игнорируя уникальный шум каждой переменной. Хороший выбор для анкет и шкал.",pca:"<b>Главных компонент (PCA)</b>: сжимает все данные в несколько показателей. Подходит для упрощения данных, не для поиска скрытых причин."},
+rot:{varimax:"<b>Varimax</b>: независимые факторы с чёткими группами переменных. Лучший выбор по умолчанию.",quartimax:"<b>Quartimax</b>: упрощает переменные, часто оставляет один общий фактор. Берите, если ждёте главный фактор.",equamax:"<b>Equamax</b>: компромисс между varimax и quartimax, дисперсия делится между факторами поровну.",promax:"<b>Promax</b>: факторы могут быть связаны. Подходит для психологии и соцнаук, смотрите таблицу Φ (корреляции факторов).",none:"<b>Без вращения</b>: первый фактор забирает почти всё, интерпретировать трудно. Только для проверки."},
+amethod:{pa:"<b>Параллельный анализ</b>: фактор нужен, только если он сильнее случайного шума. Самый надёжный.",kaiser:"<b>Кайзер (λ&gt;1)</b>: просто, но часто даёт лишние факторы.",scree:"<b>Осыпь</b>: число факторов определяется по излому графика, приблизительно.",var70:"<b>≥70% дисперсии</b>: удобно для сжатия данных, в соцнауках и 50–60% часто достаточно."}};
+function updHelp(){$("nowhelp").innerHTML="<b>Сейчас выбрано.</b><br>Извлечение: "+HELP.ext[$("ext").value]+"<br>Вращение: "+HELP.rot[$("rot").value]+"<br>"+($("nmode").value=="auto"?"Число факторов: "+HELP.amethod[$("amethod").value]:"Число факторов задано вручную: ориентируйтесь на график осыпи и на то, насколько легко назвать каждый фактор.")}
+["ext","rot","amethod","nmode"].forEach(id=>$(id).addEventListener("change",updHelp));
+theme(t0);updHelp();setGrid(demo(),true);load();
 </script>
 </body>
 </html>

@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <style>
-:root{--bg:#eceff6;--card:#fff;--ink:#14213d;--mute:#5b6784;--line:#d5dbe8;--acc:#e8590c;--acc2:#1d3a8a;--grid:#e3e7f0;--sel:#fff3e8}
-[data-theme=dark]{--bg:#081030;--card:#0f1b45;--ink:#e9edfa;--mute:#93a0c8;--line:#233468;--acc:#ff8a1f;--acc2:#5aa9ff;--grid:#1c2b5c;--sel:#1a2a5f}
+:root{--bg:#eceff6;--card:#fff;--ink:#14213d;--mute:#5b6784;--line:#d5dbe8;--acc:#e8590c;--acc2:#1d3a8a;--grid:#e3e7f0;--sel:#fff3e8;--head:#3d6aa8}
+[data-theme=dark]{--bg:#081030;--card:#0f1b45;--ink:#e9edfa;--mute:#93a0c8;--line:#233468;--acc:#ff8a1f;--acc2:#5aa9ff;--grid:#1c2b5c;--sel:#1a2a5f;--head:#1d3b8f}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Golos Text",system-ui,sans-serif}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;border-bottom:3px solid var(--acc)}
@@ -18,7 +18,7 @@ h2{font-size:15px;margin:0 0 10px}
 main{padding:20px 28px;display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:1500px;margin:auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
 .wide{grid-column:1/-1}
-.ctl{display:grid;grid-template-columns:minmax(260px,1.2fr) 2fr;gap:18px}
+.ctl{display:grid;grid-template-columns:minmax(340px,1.6fr) 1.4fr;gap:18px}
 textarea{width:100%;height:170px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.4 ui-monospace,Consolas,monospace;resize:vertical}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
@@ -33,6 +33,18 @@ table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:ta
 th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
 .scroll{overflow-x:auto}.plot{width:100%}.note{font-size:12px;color:var(--mute);margin:8px 0 0}
 #err{color:#d6336c;font-weight:700}
+#gridwrap{height:330px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+#grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:13px}
+#grid th{position:sticky;top:0;z-index:2;background:var(--head);color:#fff;font-weight:500;padding:0;min-width:96px;max-width:140px;text-align:left;border-right:1px solid rgba(255,255,255,.25);border-bottom:0}
+#grid th.rn{left:0;z-index:3;min-width:44px}
+#grid .h{display:block;padding:7px 22px 7px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;cursor:text}
+#grid .h:focus{background:rgba(255,255,255,.18);text-overflow:clip}
+#grid .x{position:absolute;right:5px;top:6px;cursor:pointer;opacity:.5;font-weight:400}#grid .x:hover{opacity:1}
+#grid th{position:sticky}#grid th>*{position:relative}#grid th .x{position:absolute}
+#grid td{padding:4px 9px;text-align:right;white-space:nowrap;overflow:hidden;max-width:140px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);outline:none}
+#grid td.rn{position:sticky;left:0;z-index:1;background:var(--bg);color:var(--mute);text-align:center;min-width:44px;font-size:12px}
+#grid td:focus{box-shadow:inset 0 0 0 2px var(--acc);background:var(--sel)}
+#grid tbody tr:hover td.rn{color:var(--acc)}
 @media(max-width:900px){main{grid-template-columns:1fr;padding:14px}.ctl{grid-template-columns:1fr}header{padding:14px}}
 </style>
 </head>
@@ -44,11 +56,15 @@ th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}th:fi
 <main>
 <section class="card wide ctl">
   <div>
-    <h2>Данные (CSV, ;, Tab; первая строка — названия)</h2>
-    <textarea id="data" spellcheck="false"></textarea>
-    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-      <button class="p" id="go">Анализировать</button>
+    <h2>Данные</h2>
+    <div id="gridwrap"><table id="grid"></table></div>
+    <p class="note" id="gstat">Вставьте таблицу из Excel (Ctrl+V) в любую ячейку или вводите вручную. Названия переменных — в синей шапке.</p>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
+      <button class="p" id="go" title="Ctrl+Enter">Анализировать</button>
       <button id="demo">Демо-данные</button>
+      <button id="addr">+10 строк</button>
+      <button id="addc">+ столбец</button>
+      <button id="clr">Очистить</button>
       <label class="row"><input type="file" id="file" accept=".csv,.txt,.tsv"></label>
     </div>
     <div id="err"></div>
@@ -115,13 +131,49 @@ function gq(a,x){if(x<=0)return 1;const g=Math.exp(-x+a*Math.log(x)-lgam(a));
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const gauss=r=>Math.sqrt(-2*Math.log(r()||1e-12))*Math.cos(2*Math.PI*r());
 
+/* ---------- таблица ввода (как в jamovi/Excel) ---------- */
+const G={cols:[],rows:[]};let EXTRA=0;
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const isNum=c=>c!==""&&!isNaN(Number(String(c).replace(",",".")));
+function split(txt,comma){const L=txt.replace(/\r/g,"").split("\n");while(L.length&&!L[L.length-1].trim())L.pop();if(!L.length)return[];
+ const f=L[0],d=f.includes("\t")?"\t":f.includes(";")?";":comma&&f.includes(",")?",":null;
+ return L.map(l=>(d?l.split(d):[l]).map(c=>c.trim().replace(/^"|"$/g,"")))}
+function width(){let w=G.cols.length;G.rows.forEach(r=>{if(r&&r.length>w)w=r.length});return w}
+function setGrid(txt,comma){const T=split(txt,comma);if(!T.length)return;EXTRA=0;
+ const hd=T[0].some(x=>x!==""&&!isNum(x));G.cols=hd?T[0].slice():T[0].map((_,j)=>"V"+(j+1));G.rows=hd?T.slice(1):T;drawGrid()}
+function drawGrid(){const w=Math.max(width(),6),nr=Math.max(G.rows.length+5,25)+EXTRA;
+ let h='<thead><tr><th class="rn"></th>';
+ for(let j=0;j<w;j++)h+=`<th><span class="h" contenteditable="true" spellcheck="false" data-c="${j}" title="${esc(G.cols[j])}">${esc(G.cols[j])}</span><b class="x" data-x="${j}" title="Удалить столбец">×</b></th>`;
+ h+="</tr></thead><tbody>";
+ for(let r=0;r<nr;r++){const row=G.rows[r]||[];h+=`<tr><td class="rn">${r+1}</td>`;
+  for(let j=0;j<w;j++)h+=`<td contenteditable="true" spellcheck="false" data-r="${r}" data-c="${j}">${esc(row[j])}</td>`;h+="</tr>"}
+ $("grid").innerHTML=h+"</tbody>"}
+function pasteAt(r,c,T){const hd=r<0||(r==0&&T.length>1&&T[0].some(x=>x!==""&&!isNum(x)));
+ if(hd){T[0].forEach((x,k)=>G.cols[c+k]=x);T=T.slice(1);r=0}
+ T.forEach((row,i)=>{const R=(G.rows[r+i]=G.rows[r+i]||[]);row.forEach((x,k)=>R[c+k]=x)});drawGrid()}
+function gridToText(){const w=width(),rows=G.rows.filter(r=>r&&r.some(x=>(x||"").trim()));let used=0;
+ for(let j=0;j<w;j++)if((G.cols[j]||"").trim()||rows.some(r=>(r[j]||"").trim()))used=j+1;
+ const cl=s=>(s||"").replace(/[;\t\n]/g," ").trim();
+ return[Array.from({length:used},(_,j)=>cl(G.cols[j])||"V"+(j+1)),...rows.map(r=>Array.from({length:used},(_,j)=>cl(r[j])))].map(r=>r.join("\t")).join("\n")}
+function gridEvents(){const gr=$("grid");
+ gr.addEventListener("input",e=>{const t=e.target,c=+t.dataset.c;if(t.dataset.c===undefined)return;
+  if(t.classList.contains("h"))G.cols[c]=t.textContent;else{const r=+t.dataset.r;(G.rows[r]=G.rows[r]||[])[c]=t.textContent}});
+ gr.addEventListener("paste",e=>{const t=e.target;if(t.dataset.c===undefined)return;e.preventDefault();
+  const T=split((e.clipboardData||window.clipboardData).getData("text"),false);if(!T.length)return;
+  pasteAt(t.classList.contains("h")?-1:+t.dataset.r,+t.dataset.c,T);load()});
+ gr.addEventListener("keydown",e=>{const t=e.target;if(t.dataset.c===undefined)return;
+  if(e.key=="Enter"&&e.ctrlKey){e.preventDefault();load();return}
+  const mv=e.key=="Enter"||e.key=="ArrowDown"?1:e.key=="ArrowUp"?-1:0;if(!mv||t.classList.contains("h"))return;e.preventDefault();
+  const n=gr.querySelector(`td[data-r="${+t.dataset.r+mv}"][data-c="${t.dataset.c}"]`);if(n)n.focus()});
+ gr.addEventListener("click",e=>{const x=e.target.dataset.x;if(x===undefined)return;const c=+x;
+  G.cols.splice(c,1);G.rows.forEach(r=>r&&r.splice(c,1));drawGrid()})}
 /* ---------- данные ---------- */
-function parse(txt){
- const L=txt.trim().split(/\r?\n/).filter(l=>l.trim());if(L.length<4)throw Error("Недостаточно строк данных");
+function parse(txt,hdr){
+ const L=txt.replace(/^\s+/,"").split(/\r?\n/).filter(l=>l.trim());if(L.length<4)throw Error("Недостаточно строк данных");
  const d=L[0].includes(";")?";":L[0].includes("\t")?"\t":L[0].includes(",")?",":/\s+/;
- let rows=L.map(l=>l.trim().split(d).map(c=>c.trim().replace(/^"|"$/g,"")));
+ let rows=L.map(l=>(d instanceof RegExp?l.trim():l.replace(/[\r\n]+$/,"")).split(d).map(c=>c.trim().replace(/^"|"$/g,"")));
  const num=c=>c===""?NaN:Number(d===","?c:c.replace(",","."));
- let names=null;if(rows[0].some(c=>isNaN(num(c)))){names=rows.shift()}
+ let names=null;if(hdr||rows[0].some(c=>isNaN(num(c)))){names=rows.shift()}
  const w=rows[0].length;names=names||Array.from({length:w},(_,i)=>"V"+(i+1));
  const keep=[];for(let j=0;j<w;j++){const ok=rows.filter(r=>!isNaN(num(r[j]))).length;if(ok>=rows.length*.8)keep.push(j)}
  const X=rows.map(r=>keep.map(j=>num(r[j]))).filter(r=>r.every(v=>isFinite(v)));
@@ -264,13 +316,17 @@ function render(){
  $("ltab").innerHTML="<table><tr><th>Переменная</th>"+Array.from({length:m},(_,k)=>`<th>F${k+1}</th>`).join("")+"<th>h²</th><th>u²</th><th>MSA</th></tr>"+
   names.map((nm,i)=>`<tr><td>${nm}</td>`+r.L[i].map(v=>`<td style="${al(v)};${Math.abs(v)>=.4?"font-weight:700":"color:var(--mute)"}">${f2(v)}</td>`).join("")+`<td>${f2(r.h2[i])}</td><td>${f2(1-r.h2[i])}</td><td>${r.diag.msa?f2(r.diag.msa[i]):"—"}</td></tr>`).join("")+"</table>";
 }
-function run(){$("err").textContent="";try{if(!S.data)S.data=parse($("data").value);analyze();render()}catch(e){$("err").textContent=e.message;console.error(e)}}
-function load(){try{S.data=null;S.data=parse($("data").value)}catch(e){$("err").textContent=e.message;return}run()}
+function run(){$("err").textContent="";try{if(!S.data)S.data=parse(gridToText(),true);analyze();render()}catch(e){$("err").textContent=e.message;console.error(e)}}
+function load(){try{S.data=null;S.data=parse(gridToText(),true);$("gstat").textContent=`Анализируется: ${S.data.X.length} строк × ${S.data.names.length} числовых переменных`}catch(e){$("err").textContent=e.message;return}run()}
 
 /* ---------- события ---------- */
 $("go").onclick=load;
-$("demo").onclick=()=>{$("data").value=demo();load()};
-$("file").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{$("data").value=t;load()})};
+$("demo").onclick=()=>{setGrid(demo(),true);load()};
+$("file").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{setGrid(t,true);load()})};
+$("addr").onclick=()=>{EXTRA+=10;drawGrid()};
+$("addc").onclick=()=>{G.cols[Math.max(width(),G.cols.length)]="";drawGrid()};
+$("clr").onclick=()=>{G.cols=[];G.rows=[];EXTRA=0;drawGrid();S.data=null;$("err").textContent=""};
+gridEvents();
 ["ext","rot","amethod","kmode","ax1","ax2","ax3","cpts","cvars","chull"].forEach(id=>$(id).onchange=()=>S.data&&run());
 $("nmode").onchange=()=>S.data&&run();
 $("nf").oninput=()=>{$("nmode").value="manual";S.data&&run()};
@@ -278,7 +334,7 @@ $("kc").oninput=()=>{$("kmode").value="manual";S.data&&run()};
 function theme(t){document.documentElement.dataset.theme=t;$("theme").textContent=t=="dark"?"Светлая тема":"Тёмная тема";try{localStorage.setItem("fl-theme",t)}catch(e){}if(S.r)render()}
 $("theme").onclick=()=>theme(document.documentElement.dataset.theme=="dark"?"light":"dark");
 let t0="light";try{t0=localStorage.getItem("fl-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}catch(e){}
-theme(t0);$("data").value=demo();load();
+theme(t0);setGrid(demo(),true);load();
 </script>
 </body>
 </html>
